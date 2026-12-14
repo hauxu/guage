@@ -589,7 +589,7 @@ namespace Core.Servicers.Instances
                         rule.HideByTripleClick);
                     if (countdownResult == TimeLimitDialogResult.Kill)
                     {
-                        KillProcessTree(rule.ProcessName);
+                        KillProcessTree(rule.ProcessName, rule.ExecutablePath);
                         if (rule.BanRestart)
                         {
                             lock (_syncRoot)
@@ -772,7 +772,7 @@ namespace Core.Servicers.Instances
         /// <summary>
         /// 结束目标进程及其子进程
         /// </summary>
-        private void KillProcessTree(string processName)
+        private void KillProcessTree(string processName, string rulePath = null)
         {
             try
             {
@@ -781,6 +781,23 @@ namespace Core.Servicers.Instances
                 {
                     try
                     {
+                        string procPath = null;
+                        try
+                        {
+                            procPath = proc.MainModule?.FileName;
+                        }
+                        catch
+                        {
+                            // 受保护/已退出的进程读不到路径，按“不匹配”处理
+                        }
+
+                        // 同名不同程序：规则记过路径时只杀同一个可执行文件
+                        if (!TimeLimitLogic.PathMatchesRule(procPath, rulePath))
+                        {
+                            TimeLimitLogger.LogKill("(跳过同名不同路径)", processName, proc.Id);
+                            continue;
+                        }
+
                         if (ProcessHelper.TryKillProcess(proc.Id))
                         {
                             TimeLimitLogger.LogKill(processName, processName, proc.Id);
