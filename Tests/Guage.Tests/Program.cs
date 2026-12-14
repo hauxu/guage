@@ -23,6 +23,7 @@ namespace Guage.Tests
             UnzipTests.RunAll();
             UpdatePackageVerifierTests.RunAll();
             UpdateSignatureVerifierTests.RunAll();
+            VersionComparisonTests.RunAll();
             ExportTests.RunAll();
             PasswordHasherTests.RunAll();
             BreakReminderTests.RunAll();

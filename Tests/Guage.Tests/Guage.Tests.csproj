@@ -80,6 +80,7 @@ et45\EntityFramework.dll</HintPath>
     <Compile Include="UnzipTests.cs" />
     <Compile Include="UpdatePackageVerifierTests.cs" />
     <Compile Include="UpdateSignatureVerifierTests.cs" />
+    <Compile Include="VersionComparisonTests.cs" />
     <Compile Include="BreakReminderTests.cs" />
     <Compile Include="AppConfigTests.cs" />
     <Compile Include="TempStorageScope.cs" />
