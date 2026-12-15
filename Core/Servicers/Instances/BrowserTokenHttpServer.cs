@@ -234,7 +234,7 @@ namespace Core.Servicers.Instances
 
             string origin = request.Headers["Origin"];
 
-            return string.IsNullOrEmpty(origin) || WebSocketSecurity.IsExtensionOrigin(origin);
+            return string.IsNullOrEmpty(origin) || WebSocketSecurity.IsAllowedExtensionOrigin(origin);
 
         }
 

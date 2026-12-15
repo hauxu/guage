@@ -47,6 +47,33 @@ namespace Core.Librarys.Security
             return !string.IsNullOrWhiteSpace(origin) && ExtensionOriginRegex.IsMatch(origin.Trim());
         }
 
+        /// <summary>
+        /// 可选：把能取令牌的扩展 Origin 限定到某一个扩展 ID。
+        /// 默认空 = 维持原行为（任何扩展格式的 Origin 都接受），因为未打包扩展的
+        /// ID 由加载路径决定、每人不同，写死会挡住本地用户。
+        /// 需要收紧时设置环境变量 GUAGE_EXTENSION_ID，或在测试/宿主里注入。
+        /// </summary>
+        public static string PinnedExtensionId { get; set; } =
+            (Environment.GetEnvironmentVariable("GUAGE_EXTENSION_ID") ?? string.Empty).Trim();
+
+        public static bool IsAllowedExtensionOrigin(string origin)
+        {
+            if (!IsExtensionOrigin(origin))
+            {
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(PinnedExtensionId))
+            {
+                return true;
+            }
+
+            string normalized = origin.Trim().TrimEnd('/');
+            int slash = normalized.LastIndexOf('/');
+            string id = slash >= 0 ? normalized.Substring(slash + 1) : string.Empty;
+            return string.Equals(id, PinnedExtensionId, StringComparison.OrdinalIgnoreCase);
+        }
+
         public static bool ValidateToken(string token)
         {
             return !string.IsNullOrEmpty(_token)
