@@ -30,6 +30,7 @@ namespace Guage.Tests
             Run("规则匹配-路径精确与版本化目录", TestFindByPath);
             Run("规则键-命中与兜底", TestRuleKey);
             Run("路径归一化-相对路径与空白", TestNormalizePath);
+            Run("结束进程-路径归属判断", TestKillPathMatch);
             Run("随机密码-长度与字符集", TestPassword);
             Run("时长限制-恰好达到限制才触发", TestTriggerThresholdBoundary);
             Run("时长限制-当日标记去重", TestTriggerDedupe);
@@ -105,6 +106,29 @@ namespace Guage.Tests
         {
             Assert.AreEqual(System.IO.Path.GetFullPath("chrome.exe"), TimeLimitLogic.NormalizePath(" chrome.exe "));
             Assert.IsNull(TimeLimitLogic.NormalizePath(null));
+        }
+
+        /// <summary>
+        /// 结束进程前先对路径：同名不同目录的程序不能被误杀；
+        /// 读不到进程路径时不杀；老规则没记路径时仍按名称放行。
+        /// </summary>
+        private static void TestKillPathMatch()
+        {
+            Assert.IsTrue(
+                TimeLimitLogic.PathMatchesRule(@"D:\Apps\chrome\chrome.exe", @"D:\Apps\chrome\chrome.exe"),
+                "同路径应允许结束");
+            Assert.IsTrue(
+                TimeLimitLogic.PathMatchesRule(@"d:\apps\chrome\CHROME.EXE", @"D:\Apps\chrome\chrome.exe"),
+                "大小写不应影响判断");
+            Assert.IsFalse(
+                TimeLimitLogic.PathMatchesRule(@"C:\Other\chrome.exe", @"D:\Apps\chrome\chrome.exe"),
+                "同名不同路径不应结束");
+            Assert.IsFalse(
+                TimeLimitLogic.PathMatchesRule(null, @"D:\Apps\chrome\chrome.exe"),
+                "读不到进程路径时不结束");
+            Assert.IsTrue(
+                TimeLimitLogic.PathMatchesRule(@"C:\Other\chrome.exe", null),
+                "老规则没有路径时退化为按名称");
         }
 
         private static void TestPassword()

@@ -54,7 +54,9 @@ namespace Updater
 
         public bool IsCanUpdate()
         {
-            return !(nowVersion == Info.Version);
+            // 远端 tag 是 v1.0.0，本地程序集版本是 1.0.0.0：字符串全等永远不成立，
+            // 且远端低于本地时会导致降级安装。改为按数字段比较，只在远端更高时提示。
+            return VersionComparison.IsRemoteNewer(Info?.Version, nowVersion);
         }
 
         /// <summary>

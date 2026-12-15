@@ -76,6 +76,7 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="GithubRelease.cs" />
+    <Compile Include="VersionComparison.cs" />
     <Compile Include="UpdateHttpClient.cs" />
     <Compile Include="UpdatePackageVerifier.cs" />
     <Compile Include="UpdateSignatureVerifier.cs" />

@@ -52,6 +52,29 @@ namespace Core.Librarys
         }
 
         /// <summary>
+        /// 结束进程前的归属判断：规则记了可执行路径时，只认同一路径；
+        /// 没记路径才退化为按进程名（老配置）。读不到进程路径时不杀，
+        /// 宁可漏杀一次，也不要按同名误杀别的程序。
+        /// </summary>
+        public static bool PathMatchesRule(string processPath, string rulePath)
+        {
+            if (string.IsNullOrWhiteSpace(rulePath))
+            {
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(processPath))
+            {
+                return false;
+            }
+
+            return string.Equals(
+                NormalizePath(processPath),
+                NormalizePath(rulePath),
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
         /// 两个路径的文件名是否相同（忽略大小写）。用于版本化安装目录的兼容判断。
         /// </summary>
         private static bool IsSameFileName(string a, string b)

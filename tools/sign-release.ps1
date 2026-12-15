@@ -75,6 +75,27 @@ function Write-KeyFile($path, $content) {
     [System.IO.File]::WriteAllText($path, $content)
 }
 
+if ($Action -eq "Verify") {
+    if (-not $PublicKey -or -not $Zip) {
+        throw "Verify 需要 -Zip 与 -PublicKey 参数"
+    }
+
+    $shaFile = "$Zip.sha256"
+    $sigFile = "$shaFile.sig"
+    if (-not (Test-Path $shaFile)) { throw "找不到校验和文件：$shaFile" }
+    if (-not (Test-Path $sigFile)) { throw "找不到签名文件：$sigFile" }
+    if (-not (Test-Path $PublicKey)) { throw "找不到公钥：$PublicKey" }
+
+    $pubB64 = [System.IO.File]::ReadAllText($PublicKey).Trim()
+    $sigB64 = [System.IO.File]::ReadAllText($sigFile).Trim()
+    if (-not [GuageSigning]::VerifyFile($pubB64, $shaFile, $sigB64)) {
+        throw "验签失败：$shaFile 与 $sigFile 不匹配该公钥"
+    }
+
+    Write-Host "验签通过：$shaFile"
+    exit 0
+}
+
 if ($Action -eq "GenerateKey") {
     if (-not $PrivateKey -or -not $PublicKey) {
         throw "GenerateKey 需要 -PrivateKey 与 -PublicKey 参数"
