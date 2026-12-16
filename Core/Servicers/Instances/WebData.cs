@@ -680,18 +680,23 @@ namespace Core.Servicers.Instances
                     }
                     else
                     {
-                        //  按月
-                        for (int i = 0; i < 12; i++)
+                        //  按月：按起止时间之间的实际月份遍历，含跨年区间
+                        int monthCount = (end_.Year - start_.Year) * 12 + (end_.Month - start_.Month) + 1;
+                        if (monthCount < 1)
                         {
-                            var date = new DateTime(start_.Year, i + 1, 1, 0, 0, 0);
-                            var startTime = new DateTime(date.Year, date.Month, 1, 0, 0, 0);
-                            var endTime = new DateTime(date.Year, date.Month, DateTime.DaysInMonth(date.Year, date.Month), 23, 59, 59);
+                            monthCount = 1;
+                        }
+                        for (int i = 0; i < monthCount; i++)
+                        {
+                            var monthDate = new DateTime(start_.Year, start_.Month, 1).AddMonths(i);
+                            var startTime = new DateTime(monthDate.Year, monthDate.Month, 1, 0, 0, 0);
+                            var endTime = new DateTime(monthDate.Year, monthDate.Month, DateTime.DaysInMonth(monthDate.Year, monthDate.Month), 23, 59, 59);
 
                             var value = data.Where(m => m.Time >= startTime && m.Time <= endTime).Sum(m => m.Value);
                             var dataItem = new CommonDataModel()
                             {
                                 ID = i,
-                                Name = i.ToString(),
+                                Name = monthDate.ToString("yyyy-MM", CultureInfo.InvariantCulture),
                                 Value = value,
                             };
                             result.Add(dataItem);
@@ -786,20 +791,25 @@ namespace Core.Servicers.Instances
                     }
                     else
                     {
-                        //  按月
+                        //  按月：按起止时间之间的实际月份遍历，含跨年区间
+                        int monthCount = (end_.Year - start_.Year) * 12 + (end_.Month - start_.Month) + 1;
+                        if (monthCount < 1)
+                        {
+                            monthCount = 1;
+                        }
                         foreach (var category in categories)
                         {
                             result.Add(new ColumnDataModel()
                             {
                                 CategoryID = category.CategoryID,
-                                Values = new double[12]
+                                Values = new double[monthCount]
                             });
                         }
-                        for (int i = 0; i < 12; i++)
+                        for (int i = 0; i < monthCount; i++)
                         {
-                            var date = new DateTime(start_.Year, i + 1, 1, 0, 0, 0);
-                            var startTime = new DateTime(date.Year, date.Month, 1, 0, 0, 0);
-                            var endTime = new DateTime(date.Year, date.Month, DateTime.DaysInMonth(date.Year, date.Month), 23, 59, 59);
+                            var monthDate = new DateTime(start_.Year, start_.Month, 1).AddMonths(i);
+                            var startTime = new DateTime(monthDate.Year, monthDate.Month, 1, 0, 0, 0);
+                            var endTime = new DateTime(monthDate.Year, monthDate.Month, DateTime.DaysInMonth(monthDate.Year, monthDate.Month), 23, 59, 59);
 
                             foreach (var category in categories)
                             {
