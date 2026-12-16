@@ -47,6 +47,7 @@ namespace Core.Servicers.Instances
                         HandleLoadFail("配置文件内容为空或反序列化结果为 null", configText);
                         return;
                     }
+                    DecryptSecrets(config);
                     MigrateWindowCornerStyle(configText, config);
                 }
                 else
@@ -119,6 +120,49 @@ namespace Core.Servicers.Instances
             }
         }
 
+        /// <summary>
+        /// 读取配置后解密敏感字段到内存（明文供运行时使用）。
+        /// 旧明文原样保留；密文解密失败安全降级为空，不在内存里残留不可解的密文。
+        /// </summary>
+        private static void DecryptSecrets(ConfigModel cfg)
+        {
+            if (cfg == null)
+            {
+                return;
+            }
+
+            if (cfg.General != null)
+            {
+                cfg.General.BrowserExtensionToken = SecretProtector.Unprotect(cfg.General.BrowserExtensionToken);
+            }
+
+            if (cfg.TimeLimit != null)
+            {
+                cfg.TimeLimit.RandomPassword = SecretProtector.Unprotect(cfg.TimeLimit.RandomPassword);
+            }
+        }
+
+        /// <summary>
+        /// 写盘前对副本上的敏感字段加密，避免明文落盘。内存中的 config 仍保持明文。
+        /// </summary>
+        private static void ProtectSecrets(ConfigModel cfg)
+        {
+            if (cfg == null)
+            {
+                return;
+            }
+
+            if (cfg.General != null)
+            {
+                cfg.General.BrowserExtensionToken = SecretProtector.Protect(cfg.General.BrowserExtensionToken);
+            }
+
+            if (cfg.TimeLimit != null)
+            {
+                cfg.TimeLimit.RandomPassword = SecretProtector.Protect(cfg.TimeLimit.RandomPassword);
+            }
+        }
+
         private void SyncStoragePathFromRuntime()
         {
             if (config?.General == null)
@@ -152,7 +196,7 @@ namespace Core.Servicers.Instances
 
         /// <summary>
         /// 清洗历史脏数据：规则路径里的双反斜杠（旧版本序列化/录入错误），
-        /// 如 "D:\\\\Apps\\x.exe" → "D:\\Apps\\x.exe"。UNC 路径（\\\\server）不动
+        /// 如 "D:\\Apps\x.exe" → "D:\Apps\x.exe"。UNC 路径（\\server）不动
         /// </summary>
         private void SanitizeTimeLimitRulePaths()
         {
@@ -290,9 +334,12 @@ namespace Core.Servicers.Instances
                     Directory.CreateDirectory(dir);
                 }
 
-                //  原子写入：先写临时文件再替换，避免写一半崩溃损坏配置
+                //  原子写入：先写临时文件再替换，避免写一半崩溃损坏配置。
+                //  敏感字段在写盘副本上加密：内存中的 config 保持明文，落盘文件不含明文口令/令牌。
+                ConfigModel serializable = JsonConvert.DeserializeObject<ConfigModel>(JsonConvert.SerializeObject(config));
+                ProtectSecrets(serializable);
                 string tempFile = fileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
-                File.WriteAllText(tempFile, JsonConvert.SerializeObject(config));
+                File.WriteAllText(tempFile, JsonConvert.SerializeObject(serializable));
                 try
                 {
                     if (File.Exists(fileName))
