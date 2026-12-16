@@ -2,7 +2,19 @@
 
 `guage-release.pub` 是发布公钥的**留档副本**，内容必须与 `Updater/UpdateSignatureVerifier.cs` 里的 `PublicKeyV1` 完全一致。客户端只信任代码里的常量，本文件不参与验证。
 
-对应私钥 `guage-release.key` 只存在于发布机，绝不提交。
+对应私钥只存在于发布机，绝不提交。
+
+## 两套签名脚本与密钥命名
+
+仓库里有两套等价的发布签名脚本，密钥文件命名与格式不同，不要混用：
+
+| 脚本 | 私钥文件 | 私钥格式 | 公钥文件 | 公钥格式 |
+| --- | --- | --- | --- | --- |
+| `tools/sign-release.ps1`（PowerShell，BouncyCastle） | `guage-release.key` | Base64 文本 | `guage-release.pub` | Base64 文本 |
+| `scripts/sign-release.py`（Python，PyNaCl） | `updater-private.key` | 32 字节原始二进制 | 不另存公钥文件 | — |
+
+- 两套脚本产出物相同：`<zip>.sha256`（校验和）与 `<zip>.sha256.sig`（Base64 签名），随 Release 上传。
+- 私钥文件均被 `.gitignore` 忽略（`*.key`、`tools/keys/*.key`），任何私钥都不入库。
 
 ## 核对方式
 

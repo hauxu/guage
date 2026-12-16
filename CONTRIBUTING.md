@@ -21,7 +21,7 @@ msbuild guage.sln /p:Configuration=Release /p:Platform=x64
 
 ## 测试
 
-测试是零依赖的控制台工程，不引第三方框架：
+测试工程不使用 xUnit/NUnit/MSTest 等测试框架，断言为自写极简实现（被测代码链路仍会传递引用 BouncyCastle、EntityFramework 等 NuGet 程序包）：
 
 ```powershell
 msbuild Tests\Guage.Tests\Guage.Tests.csproj /p:Configuration=Release /p:Platform=x64

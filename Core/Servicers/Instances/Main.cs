@@ -658,9 +658,8 @@ namespace Core.Servicers.Instances
                 _webData.AddUrlBrowseTime(site, args.Duration, args.ActiveDateTime, args.MsgId);
                 OnWebBrowseUpdated?.Invoke(this, new WebBrowseUpdatedEventArgs(UrlHelper.GetDomain(args.Url), args.Duration));
 
-                //  处理图标：多级回退策略，尽量保证任何站点（含哔哩哔哩等国内受限站点）
-                //  都能拿到图标。候选顺序：网页母图标 → DNSPod favicon 代理（国内）→
-                //  iowen favicon 服务（国内）→ Google favicon（64px）→ 站点根 favicon.ico
+                //  处理图标：只向目标站点自身请求，先取页面母图标，失败再回退站点根 favicon.ico，
+                //  不经过任何第三方图标代理服务。
                 Task.Run(async () =>
                 {
                     if (!NetworkSecurity.IsSafeFaviconUrl(args.Icon, args.Url))
@@ -671,30 +670,6 @@ namespace Core.Servicers.Instances
                     string saveName = UrlHelper.GetName(args.Url) + DateTime.Now.ToString("yyyyMM") + ".ico";
                     string domain = UrlHelper.GetDomain(args.Url);
                     string path = await FaviconDownloader.DownloadAsync(args.Icon, saveName, args.Url);
-
-                    if (string.IsNullOrEmpty(path) && !string.IsNullOrEmpty(domain))
-                    {
-                        path = await FaviconDownloader.DownloadAsync(
-                            "https://statics.dnspod.cn/proxy_favicon/_/favicon?domain=" + domain,
-                            saveName,
-                            args.Url);
-                    }
-
-                    if (string.IsNullOrEmpty(path) && !string.IsNullOrEmpty(domain))
-                    {
-                        path = await FaviconDownloader.DownloadAsync(
-                            "https://api.iowen.cn/favicon/" + domain + ".png",
-                            saveName,
-                            args.Url);
-                    }
-
-                    if (string.IsNullOrEmpty(path) && !string.IsNullOrEmpty(domain))
-                    {
-                        path = await FaviconDownloader.DownloadAsync(
-                            "https://www.google.com/s2/favicons?domain=" + domain + "&sz=64",
-                            saveName,
-                            args.Url);
-                    }
 
                     if (string.IsNullOrEmpty(path) && !string.IsNullOrEmpty(domain))
                     {
